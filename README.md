@@ -28,6 +28,17 @@ Scores start at **100** (clamped to a minimum of **0**) and deduct points for th
 | Dead Code | `DeadCode` | `-15` per function | Babel AST analysis for unreferenced, non-exported function declarations and function/arrow expressions |
 | Console Logs | `consoleLogs` | `-10` flat (if > 0) | Presence of `console.log(` calls |
 
+### AI Token Cost Optimizations (Advisory Only — No Score Deduction)
+
+CodeVitals also scans your code for AI API patterns that increase token spend and surfaces cost-saving patches as advisories:
+
+| Check | Type | Deduction | Detection Method |
+| :--- | :--- | :--- | :--- |
+| Expensive Model | `ExpensiveModel` | `0` (Advisory) | Flagship models (e.g. `gpt-4`, `gpt-4o`, `claude-3-opus`, `gemini-1.5-pro`, `llama-3.3-70b-versatile`) where a lighter tier may suffice |
+| Unbounded Output | `UnboundedTokens` | `0` (Advisory) | AI SDK / `fetch` calls lacking `max_tokens`, `max_completion_tokens`, `max_output_tokens`, `maxOutputTokens`, or `generationConfig` |
+| AI Call in Loop | `AILoopCall` | `0` (Advisory) | AI SDK / `fetch` calls inside `for`, `while`, `do...while`, `.map()`, `.forEach()`, or `.flatMap()` |
+| Oversized Prompt | `OversizedPrompt` | `0` (Advisory) | Raw `JSON.stringify(...)` passed into prompt/message fields without `.slice()` or `.substring()` truncation |
+
 ## Quick Start (Usage)
 
 Run CodeVitals directly in any JavaScript or React project using `npx`—no installation required:

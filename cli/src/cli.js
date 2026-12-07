@@ -36,6 +36,9 @@ async function main() {
   const { metrics, issues } = await analyzeProject(cwd);
   
   s.stop(pc.green(`Local scan complete. Base Score: ${metrics.finalScore}/100`));
+  if (metrics.tokenOptimizations > 0) {
+    console.log(pc.cyan(`Found ${metrics.tokenOptimizations} AI token optimization advisory tip(s) (no score penalty).`));
+  }
 
   let finalIssues = issues;
 

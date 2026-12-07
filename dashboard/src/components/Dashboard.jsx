@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactDiffViewer, { DiffMethod } from 'react-diff-viewer-continued';
-import { AlertTriangle, Info, CheckCircle, ShieldAlert, Code, Check } from 'lucide-react';
+import { AlertTriangle, Info, CheckCircle, ShieldAlert, Code, Check, Coins } from 'lucide-react';
 import ScoreWheel from './ScoreWheel';
+
+const TOKEN_COST_TYPES = new Set(['ExpensiveModel', 'UnboundedTokens', 'AILoopCall', 'OversizedPrompt']);
 
 const IssueIcon = ({ type }) => {
   if (type === 'SecretLeak') return <ShieldAlert className="w-5 h-5 text-red-500" />;
   if (type === 'MissingAuth') return <AlertTriangle className="w-5 h-5 text-yellow-500" />;
   if (type === 'DeadCode') return <Code className="w-5 h-5 text-blue-500" />;
+  if (TOKEN_COST_TYPES.has(type)) return <Coins className="w-5 h-5 text-emerald-400" />;
   return <Info className="w-5 h-5 text-slate-400" />;
 };
 
@@ -52,6 +55,10 @@ export default function Dashboard({ data }) {
               <span className="text-blue-400 text-xl font-bold">{metrics.deadCode}</span>
               <span className="text-slate-500 text-xs uppercase">Dead Code</span>
             </div>
+            <div className="bg-slate-900/50 px-4 py-2 rounded-lg border border-emerald-500/20 flex flex-col items-center" title="Advisory tips only — no score deduction">
+              <span className="text-emerald-400 text-xl font-bold">{metrics.tokenOptimizations ?? 0}</span>
+              <span className="text-slate-500 text-xs uppercase">Token Tips</span>
+            </div>
           </div>
         </header>
 
@@ -92,8 +99,15 @@ export default function Dashboard({ data }) {
                         }`}
                       >
                         <div className="mt-0.5"><IssueIcon type={issue.type} /></div>
-                        <div className="overflow-hidden">
-                          <p className="text-sm font-semibold text-slate-200 truncate">{issue.type}</p>
+                        <div className="overflow-hidden flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-semibold text-slate-200 truncate">{issue.type}</p>
+                            {(issue.severity === 'advisory' || TOKEN_COST_TYPES.has(issue.type)) && (
+                              <span className="text-[10px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                                Advisory
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs text-slate-400 truncate">{issue.file}:{issue.line}</p>
                         </div>
                       </button>
@@ -119,9 +133,14 @@ export default function Dashboard({ data }) {
                   <div className="p-6 border-b border-slate-800 bg-slate-900/80 backdrop-blur">
                     <div className="flex items-start justify-between">
                       <div>
-                        <h2 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                        <h2 className="text-xl font-bold text-white mb-2 flex items-center gap-2 flex-wrap">
                           <IssueIcon type={activeIssue.type} />
-                          {activeIssue.ai ? activeIssue.ai.issueSummary : 'Issue Analysis'}
+                          <span>{activeIssue.ai ? activeIssue.ai.issueSummary : 'Issue Analysis'}</span>
+                          {(activeIssue.severity === 'advisory' || TOKEN_COST_TYPES.has(activeIssue.type)) && (
+                            <span className="text-xs font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                              Advisory • No Score Penalty
+                            </span>
+                          )}
                         </h2>
                         <p className="text-slate-400 text-sm max-w-2xl">
                           {activeIssue.ai ? activeIssue.ai.explanation : 'No AI explanation available.'}
@@ -150,7 +169,11 @@ export default function Dashboard({ data }) {
                         useDarkTheme={true}
                         hideLineNumbers={false}
                         leftTitle="Original Source"
-                        rightTitle="AI Secured Patch"
+                        rightTitle={
+                          activeIssue.severity === 'advisory' || TOKEN_COST_TYPES.has(activeIssue.type)
+                            ? 'Cost-Optimized Patch'
+                            : 'AI Secured Patch'
+                        }
                         styles={{
                           variables: {
                             dark: {

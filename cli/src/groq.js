@@ -40,6 +40,10 @@ For each issue:
 - If this is a "SecretLeak", explain why it is insecure and provide a safe alternative using process.env.
 - If this is "DeadCode", explain why it can be safely removed or if it's dead boilerplate.
 - If this is "MissingAuth", provide the code with added authentication middleware logic.
+- If this is "ExpensiveModel" (advisory), recommend a cheaper/faster model tier (e.g. gpt-4o-mini, claude-3-5-haiku, gemini-2.5-flash, llama-3.1-8b-instant) for routine tasks and explain the cost savings.
+- If this is "UnboundedTokens" (advisory), add an explicit output token cap (e.g. max_tokens or maxOutputTokens) to prevent runaway token spend.
+- If this is "AILoopCall" (advisory), refactor to batch items into a single request, deduplicate, or cache repeated prompts instead of calling the AI API inside a loop.
+- If this is "OversizedPrompt" (advisory), trim or project only required fields instead of passing raw JSON.stringify(...) payloads, explaining how this reduces input token cost.
 
 Return a strictly formatted JSON response which is an OBJECT with a "patches" property containing an array of objects, in the exact order of the issues provided:
 {
