@@ -1,8 +1,19 @@
 import { Groq } from 'groq-sdk';
 
+const DEFAULT_MODELS = [
+  'llama-3.3-70b-versatile',
+  'openai/gpt-oss-120b',
+  'llama-3.1-8b-instant',
+  'openai/gpt-oss-20b'
+];
+
 export async function getAIPatches(apiKey, issues) {
   const groq = new Groq({ apiKey });
-  
+  const modelsToTry = process.env.GROQ_MODEL
+    ? [process.env.GROQ_MODEL, ...DEFAULT_MODELS.filter(m => m !== process.env.GROQ_MODEL)]
+    : DEFAULT_MODELS;
+  let activeModelIndex = 0;
+
   const patchedIssues = [];
   
   // Batch issues into chunks of 10 to reduce API calls
@@ -46,21 +57,36 @@ Output ONLY valid JSON.
 
     try {
       let response;
-      let retries = 3;
+      const maxRateLimitRetries = 3;
+      let rateLimitAttempt = 0;
       let backoff = 5000; // 5 seconds initial backoff
 
-      for (let attempt = 0; attempt <= retries; attempt++) {
+      while (true) {
+        const currentModel = modelsToTry[activeModelIndex];
         try {
           response = await groq.chat.completions.create({
-            model: 'llama-3.3-70b-versatile',
+            model: currentModel,
             messages: [{ role: 'user', content: prompt }],
             response_format: { type: "json_object" }
           });
           break; // Success, break out of retry loop
         } catch (apiErr) {
+          const isModelNotFound =
+            apiErr.status === 404 ||
+            apiErr.error?.code === 'model_not_found' ||
+            (apiErr.message && apiErr.message.includes('model_not_found'));
+
+          if (isModelNotFound && activeModelIndex < modelsToTry.length - 1) {
+            const nextModel = modelsToTry[activeModelIndex + 1];
+            console.warn(`\n[AI Warning]: Model "${currentModel}" unavailable. Falling back to "${nextModel}"...`);
+            activeModelIndex++;
+            continue;
+          }
+
           const isRateLimit = apiErr.status === 429 || (apiErr.message && (apiErr.message.includes('429') || apiErr.message.includes('Rate limit') || apiErr.message.includes('quota')));
-          if (attempt < retries && isRateLimit) {
-            console.warn(`\n[AI Warning]: Rate limit exceeded. Retrying in ${backoff / 1000}s... (Attempt ${attempt + 1}/${retries})`);
+          if (rateLimitAttempt < maxRateLimitRetries && isRateLimit) {
+            rateLimitAttempt++;
+            console.warn(`\n[AI Warning]: Rate limit exceeded. Retrying in ${backoff / 1000}s... (Attempt ${rateLimitAttempt}/${maxRateLimitRetries})`);
             await new Promise(resolve => setTimeout(resolve, backoff));
             backoff *= 2; // Exponential backoff
           } else {
