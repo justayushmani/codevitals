@@ -28,14 +28,37 @@ Scores start at **100** (clamped to a minimum of **0**) and deduct points for th
 | Dead Code | `DeadCode` | `-15` per function | Babel AST analysis for unreferenced, non-exported function declarations and function/arrow expressions |
 | Console Logs | `consoleLogs` | `-10` flat (if > 0) | Presence of `console.log(` calls |
 
-## Getting Started
+## Quick Start (Usage)
+
+Run CodeVitals directly in any JavaScript or React project using `npx`—no installation required:
+
+```bash
+cd your-project
+npx codevitals-cli
+```
+
+1. **API Key**: If `GROQ_API_KEY` is not set in your environment, the CLI will prompt you to enter your [Groq](https://console.groq.com/) API key (`gsk_...`). You can also set it ahead of time:
+   ```bash
+   # macOS / Linux
+   export GROQ_API_KEY="gsk_..."
+   ```
+   ```powershell
+   # Windows PowerShell
+   $env:GROQ_API_KEY="gsk_..."
+   ```
+2. **Scan & Patch**: CodeVitals scans your `.js` and `.jsx` files, computes a health score, and generates AI-powered fixes via Groq.
+3. **View Dashboard**: A local HTTP server starts automatically and opens your report in the browser (`https://codevitals.vercel.app/report?port=<port>`). Keep the terminal open while viewing the dashboard, then press `Ctrl+C` to exit.
+
+---
+
+## Local Development
 
 ### Prerequisites
 
 - Node.js (with ES module support)
 - A [Groq](https://console.groq.com/) API key (`GROQ_API_KEY`)
 
-### 1. Run the CLI
+### 1. Run the CLI from Source
 
 Install dependencies in `cli/`:
 
@@ -47,14 +70,11 @@ npm install
 Run the analyzer inside any JavaScript/React project (for example, `test-project/`):
 
 ```bash
-export GROQ_API_KEY="gsk_..."
 cd ../test-project
 node ../cli/src/cli.js
 ```
 
-If `GROQ_API_KEY` is not set in your environment, the CLI will prompt you for it interactively. Keep the terminal open while viewing the dashboard so it can fetch the report from the local server.
-
-You can also link the CLI globally for local use:
+You can also link the CLI globally for local development:
 
 ```bash
 cd cli
